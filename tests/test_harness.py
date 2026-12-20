@@ -57,3 +57,35 @@ def test_journal_summary():
     s = h.journal.summary()
     assert s["calls"] == 2 and s["succeeded"] == 1 and s["failed"] == 1
     assert s["by_model"] == {"big": 1}
+
+
+def test_failed_attempt_telemetry_excludes_provider_diagnostics(tmp_path):
+    diagnostic = "synthetic customer details returned in an error"
+    h, _, _ = make({
+        "big": [TransientError(diagnostic), QuotaExhausted(diagnostic)],
+        "small": [FatalError(diagnostic)],
+    })
+    path = tmp_path / "attempts.jsonl"
+    h.journal = Journal(path)
+    with pytest.raises(FatalError, match=diagnostic):
+        h.call("private system prompt", "private user prompt", task="job-1")
+
+    contents = path.read_text(encoding="utf-8")
+    assert diagnostic not in contents
+    assert "private" not in contents
+    entries = Journal.load(path).entries
+    assert [entry["outcome"] for entry in entries] == ["transient", "quota", "fatal"]
+    assert all(entry["seconds"] >= 0 for entry in entries)
+
+
+def test_p95_includes_failed_attempts_and_accepts_legacy_entries():
+    journal = Journal()
+    journal.record(outcome="transient")
+    journal.record(outcome="ok", seconds=0.1)
+    journal.record(outcome="quota", seconds=2.0)
+
+    assert Journal().summary()["attempt_p95_seconds"] is None
+    summary = journal.summary()
+    assert summary["median_seconds"] == 0.1
+    assert summary["attempts_with_timing"] == 2
+    assert summary["attempt_p95_seconds"] == 2.0

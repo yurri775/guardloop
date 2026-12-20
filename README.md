@@ -35,6 +35,13 @@ flowchart LR
     H -. every attempt .-> J[(Journal<br/>tokens · latency · outcome)]
 ```
 
+Provider error text stays out of the attempt journal. The journal includes
+the outcome and elapsed time for successful and failed attempts. The summary
+reports the nearest-rank P95 across timed attempts and the number of samples.
+Use an opaque task ID. Attempts in older journals without timing still count
+toward outcomes. Handle the errors raised by the library separately when
+deciding what information to log.
+
 ## Quick start
 
 ```bash

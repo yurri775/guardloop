@@ -53,17 +53,26 @@ class Harness:
                 t0 = time.monotonic()
                 try:
                     out = self.provider.complete(model, system, prompt, self.max_tokens)
-                except TransientError as e:
-                    self.journal.record(task=task, model=model, attempt=attempt, outcome="transient", error=str(e)[:200])
+                except TransientError:
+                    self.journal.record(
+                        task=task, model=model, attempt=attempt, outcome="transient",
+                        seconds=round(time.monotonic() - t0, 3),
+                    )
                     if attempt + 1 < self.max_attempts:
                         self.sleep(self._delay(attempt))
                     continue
-                except QuotaExhausted as e:
-                    self.journal.record(task=task, model=model, attempt=attempt, outcome="quota", error=str(e)[:200])
+                except QuotaExhausted:
+                    self.journal.record(
+                        task=task, model=model, attempt=attempt, outcome="quota",
+                        seconds=round(time.monotonic() - t0, 3),
+                    )
                     self._exhausted.add(model)  # remembered for the rest of the run
                     break
-                except FatalError as e:
-                    self.journal.record(task=task, model=model, attempt=attempt, outcome="fatal", error=str(e)[:200])
+                except FatalError:
+                    self.journal.record(
+                        task=task, model=model, attempt=attempt, outcome="fatal",
+                        seconds=round(time.monotonic() - t0, 3),
+                    )
                     raise
                 self.journal.record(
                     task=task, model=model, attempt=attempt, outcome="ok",

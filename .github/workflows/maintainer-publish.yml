@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: yurri775/github-autonomous-maintaine
-          ref: 3d937daf0c6265242943314bfc26125553e1cfb4
+          ref: 357db18df38d7901dc6aa466d7106b70f7605db8
           persist-credentials: false
       - id: validate
         run: |
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: yurri775/github-autonomous-maintaine
-          ref: 3d937daf0c6265242943314bfc26125553e1cfb4
+          ref: 357db18df38d7901dc6aa466d7106b70f7605db8
           persist-credentials: false
       - run: python3 publish.py
         env:

@@ -1,0 +1,48 @@
+name: Publish guarded maintenance proposal
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guardloop-maintenance-publish
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'yurri775/guardloop' && github.ref_name == github.event.repository.default_branch && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      revision: ${{ steps.validate.outputs.revision }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: yurri775/github-autonomous-maintaine
+          ref: 3d937daf0c6265242943314bfc26125553e1cfb4
+          persist-credentials: false
+      - id: validate
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 maintainer.py --repository yurri775/guardloop --output out
+          revision=$(python3 -c 'import json; r=json.load(open("out/report.json")); assert r["status"] == "proposal"; print(r["revision"])')
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+  publish:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: yurri775/github-autonomous-maintaine
+          ref: 3d937daf0c6265242943314bfc26125553e1cfb4
+          persist-credentials: false
+      - run: python3 publish.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_REVISION: ${{ needs.check.outputs.revision }}

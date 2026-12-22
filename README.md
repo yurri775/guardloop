@@ -46,6 +46,15 @@ python examples/lesson_slides.py      # offline simulation, no API key needed
 pytest                                # 13 tests, no network
 ```
 
+On Windows with PowerShell, create the environment and call its Python directly.
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e '.[dev]'
+.\.venv\Scripts\python.exe examples/lesson_slides.py
+.\.venv\Scripts\python.exe -m pytest
+```
+
 The offline example replays what happens in a real run: a `429`, an answer that
 mentions a fictional company and an invented `kubectl` command (both caught and
 repaired on the second pass), then the primary model running out of quota and the
